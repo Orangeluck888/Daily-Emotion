@@ -1,5 +1,7 @@
 GLOBAL.setmetatable(env, { __index = function(t, k) return GLOBAL.rawget(GLOBAL, k) end })
 
+local MOD_NAMESPACE = "DailyBuff"
+
 local LANG = GetModConfigData("language") or "zh"
 
 local STRINGS = {
@@ -125,7 +127,9 @@ local function OnDayStarted(inst)
             pool[i], pool[j] = pool[j], pool[i]
         end
         local ids = { pool[1], pool[2], pool[3] }
-        SendModRPCToClient(GetClientRPCId("DailyBuff", "ShowChoice"), inst, ids)
+        if inst and inst.userid then
+            SendModRPCToClient(GetClientRPCId(MOD_NAMESPACE, "ShowChoice"), inst, ids)
+        end
     end
 end
 
@@ -135,52 +139,64 @@ AddPlayerPostInit(function(inst)
     inst:ListenForEvent("daystarted", OnDayStarted)
 end)
 
-AddModRPCHandler("DailyBuff", "SelectBuff", function(player, buff_id)
+AddModRPCHandler(MOD_NAMESPACE, "SelectBuff", function(player, buff_id)
     if player and player._daily_buff_records then
         ApplyBuff(player, buff_id)
     end
 end)
 
-local daily_buff_panel = nil
+if not GLOBAL.TheWorld.ismastersim then
 
-AddModRPCHandler("DailyBuff", "ShowChoice", function(ids)
-    local player = ThePlayer
-    if not player then return end
-    if daily_buff_panel then
-        daily_buff_panel:Kill()
-        daily_buff_panel = nil
-    end
-    local screen = TheFrontEnd:GetScreen("HUD")
-    if not screen then return end
+    local daily_buff_panel = nil
 
-    local panel = Widget("images/global.xml", "panel_square")
-    panel:SetSize(360, 300)
-    panel:SetPosition(0, 100)
-    panel:SetScale(1.1, 1.1)
-    screen:AddChild(panel)
-    daily_buff_panel = panel
-
-    local title = Text(T.panel_title, "fonts/Chinese_Font", 30)
-    title:SetPosition(0, 120)
-    panel:AddChild(title)
-
-    for i, buff_id in ipairs(ids) do
-        local buff_str = T.buffs[buff_id]
-        if buff_str then
-            local btn = ImageButton("images/global.xml", "button_long.tex")
-            btn:SetSize(280, 60)
-            btn:SetPosition(0, 50 - (i - 1) * 80)
-
-            local btn_text = Text(buff_str.name .. "\n" .. buff_str.desc, "fonts/Chinese_Font", 20)
-            btn_text:SetPosition(0, 0)
-            btn:AddChild(btn_text)
-
-            btn:SetOnClick(function()
-                SendModRPCToServer(GetServerRPCId("DailyBuff", "SelectBuff"), buff_id)
-                panel:Kill()
-                daily_buff_panel = nil
-            end)
-            panel:AddChild(btn)
+    AddClientModRPCHandler(MOD_NAMESPACE, "ShowChoice", function(ids)
+        local player = GLOBAL.ThePlayer
+        if not player then return end
+        if daily_buff_panel then
+            daily_buff_panel:Kill()
+            daily_buff_panel = nil
         end
-    end
-end)
+        local screen = GLOBAL.TheFrontEnd:GetScreen("HUD")
+        if not screen then return end
+
+        local panel = GLOBAL.Widget("images/global.xml", "panel_square")
+        panel:SetSize(380, 320)
+        panel:SetPosition(0, 100)
+        panel:SetScale(1.1, 1.1)
+        screen:AddChild(panel)
+        daily_buff_panel = panel
+
+        local title = GLOBAL.Text(T.panel_title, "fonts/Chinese_Font", 30)
+        title:SetPosition(0, 130)
+        panel:AddChild(title)
+
+        for i, buff_id in ipairs(ids) do
+            local buff_str = T.buffs[buff_id]
+            if buff_str then
+                local btn_root = GLOBAL.Widget("images/global.xml", "panel_rectangle")
+                btn_root:SetSize(300, 60)
+                btn_root:SetPosition(0, 55 - (i - 1) * 80)
+                btn_root:EnableMouse(true)
+
+                local btn_bg = GLOBAL.Widget("images/global.xml", "panel_rectangle")
+                btn_bg:SetSize(300, 60)
+                btn_bg:SetPosition(0, 0)
+                btn_root:AddChild(btn_bg)
+
+                local btn_text = GLOBAL.Text(buff_str.name .. "\n" .. buff_str.desc, "fonts/Chinese_Font", 20)
+                btn_text:SetPosition(0, 0)
+                btn_root:AddChild(btn_text)
+
+                local captured_id = buff_id
+                btn_root:SetOnClick(function()
+                    SendModRPCToServer(GetServerRPCId(MOD_NAMESPACE, "SelectBuff"), captured_id)
+                    panel:Kill()
+                    daily_buff_panel = nil
+                end)
+
+                panel:AddChild(btn_root)
+            end
+        end
+    end)
+
+end
