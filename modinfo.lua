@@ -1,34 +1,114 @@
-name = "每日增益 (Daily Buff)"
-description = "每天开始时从三个随机增益中选择一个。可配置是否叠加之前的所有属性，默认关闭。\nAt the start of each day, choose one of three random buffs. Configurable whether to stack all previous buffs, off by default."
-author = "橙小幸, salt510"
-version = "1.2"
-forumthread = ""
-api_version = 10
+local function GetLanguage()
+    return locale ~= nil and locale or "zh"
+end
+
+local is_chinese = GetLanguage():find("zh") ~= nil
+
+local MOD_VERSION = "2027.0.0.1"
+
+name = is_chinese and "每日情绪 2027" or "Daily Emotion 2027"
+description = is_chinese and [[
+情绪探究组发现永恒领域被情绪笼罩，你，世界的探索者，能解开情绪笼罩的原因吗？
+每天都会刷新一种情绪力量给所有玩家。
+版本: ]]..MOD_VERSION..[[]] or [[
+The Emotion Research Group discovered that the Constant is shrouded in emotions.
+You, the explorer of the world, can you unravel the mystery of the emotional shroud?
+Every day, a new emotional power will be refreshed for all players.
+Version: ]]..MOD_VERSION..[[]]
+
+author = "橙子（Orange）"
+version = MOD_VERSION
+
 dst_compatible = true
+dont_starve_compatible = false
+reign_of_giants_compatible = false
+shipwrecked_compatible = false
+hamlet_compatible = true
+
 client_only_mod = false
 all_clients_require_mod = true
-server_only_mod = false
-server_filter_tags = { "橙小幸", "salt510" }
+
+api_version = 10
+
+icon_atlas = "preview.xml"
+icon = "preview.tex"
+
+server_filter_tags = {
+    "每日情绪",
+    "Daily Emotion",
+    "橙",
+    "Orange",
+}
+
+local function Title(key, title)
+    return {
+        name = "SECTION_" .. key,
+        label = title,
+        hover = "",
+        options = {{description = "", data = 0}},
+        default = 0,
+    }
+end
+
+local labels = {
+    section_basic = is_chinese and "========== 基础设置 ==========" or "========== Basic Settings ==========",
+    section_info = is_chinese and "========== 模组信息 ==========" or "========== Mod Info ==========",
+
+    enable_emotion = is_chinese and "启用每日情绪系统" or "Enable Daily Emotion System",
+    enable_emotion_hover = is_chinese and "关闭后每日情绪系统完全停止，所有情绪效果不生效。" or "When off, the daily emotion system is completely disabled.",
+    on = is_chinese and "开启" or "Enable",
+    off = is_chinese and "关闭" or "Disable",
+
+    emotion_cycle_days = is_chinese and "情绪刷新周期" or "Emotion Refresh Cycle",
+    emotion_cycle_days_hover = is_chinese and "每隔多少天刷新一次情绪。1 = 每天刷新。" or "How many days between emotion refreshes. 1 = every day.",
+
+    announce_emotion = is_chinese and "公告今日情绪" or "Announce Today's Emotion",
+    announce_emotion_hover = is_chinese and "每天刷新情绪时是否在屏幕上公告。" or "Whether to announce the emotion on screen when refreshed.",
+    announce_on = is_chinese and "公告" or "Announce",
+    announce_off = is_chinese and "不公告" or "Don't Announce",
+
+    version_info = is_chinese and ("版本: "..MOD_VERSION) or ("Version: "..MOD_VERSION),
+    author_info = is_chinese and "作者：橙子（Orange）" or "Author: Orange",
+    contact = is_chinese and "Q群: 1042944194 欢迎交流。" or "QQ Group: 1042944194 Welcome!",
+    thanks = is_chinese and "感谢您的大力支持！" or "Thank you for your support!",
+}
 
 configuration_options = {
+    Title("basic", labels.section_basic),
     {
-        name = "language",
-        label = "语言 / Language",
-        hover = "选择模组显示的语言。\nChoose the language for the mod display.",
+        name = "ENABLE_EMOTION",
+        label = labels.enable_emotion,
+        hover = labels.enable_emotion_hover,
         options = {
-            { description = "中文", data = "zh" },
-            { description = "English", data = "en" },
+            {description = labels.on, data = true},
+            {description = labels.off, data = false},
         },
-        default = "zh",
+        default = true,
     },
     {
-        name = "stack_buffs",
-        label = "叠加之前所有属性 / Stack Previous Buffs",
-        hover = "开启后，每天选择的增益会永久叠加；关闭则每天开始时清除之前所有增益。默认关闭。\nWhen on, each day's chosen buff stacks permanently. When off, all previous buffs are cleared at the start of each day. Off by default.",
+        name = "EMOTION_CYCLE_DAYS",
+        label = labels.emotion_cycle_days,
+        hover = labels.emotion_cycle_days_hover,
         options = {
-            { description = "关闭 / Off", data = false },
-            { description = "开启 / On", data = true },
+            {description = "1", data = 1},
+            {description = "2", data = 2},
+            {description = "3", data = 3},
         },
-        default = false,
+        default = 1,
     },
+    {
+        name = "ANNOUNCE_EMOTION",
+        label = labels.announce_emotion,
+        hover = labels.announce_emotion_hover,
+        options = {
+            {description = labels.announce_on, data = true},
+            {description = labels.announce_off, data = false},
+        },
+        default = true,
+    },
+    Title("info", labels.section_info),
+    Title("info_version", labels.version_info),
+    Title("info_author", labels.author_info),
+    Title("info_contact", labels.contact),
+    Title("info_thanks", labels.thanks),
 }
